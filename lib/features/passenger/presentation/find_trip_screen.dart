@@ -222,15 +222,110 @@ class _FindTripScreenState extends State<FindTripScreen> {
                   ),
                   child: Column(
                     children: [
-                      // Source to Destination
-                      Row(
+                      // Stacked From / To Governorate Selector (RTL-safe)
+                      Stack(
+                        alignment: Alignment.centerLeft,
                         children: [
-                          _buildDropdown(selectedOriginId, (val) { setState(() => selectedOriginId = val!); _fetchRoutePricing(); }),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            child: Icon(isArabic ? Icons.arrow_back : Icons.arrow_forward, size: 30),
+                          Column(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: Colors.black.withOpacity(0.08)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.location_on, color: Color(0xFFFF6B00), size: 24),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            isArabic ? 'من (محافظة الانطلاق)' : 'From (Departure Governorate)',
+                                            style: const TextStyle(fontSize: 12, color: Colors.black54),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: [
+                                              _buildDropdown(selectedOriginId, (val) {
+                                                setState(() => selectedOriginId = val!);
+                                                _fetchRoutePricing();
+                                              }),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: Colors.black.withOpacity(0.08)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.location_on, color: Color(0xFFE53935), size: 24),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            isArabic ? 'إلى (محافظة الوصول)' : 'To (Arrival Governorate)',
+                                            style: const TextStyle(fontSize: 12, color: Colors.black54),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: [
+                                              _buildDropdown(selectedDestinationId, (val) {
+                                                setState(() => selectedDestinationId = val!);
+                                                _fetchRoutePricing();
+                                              }),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                          _buildDropdown(selectedDestinationId, (val) { setState(() => selectedDestinationId = val!); _fetchRoutePricing(); }),
+                          Positioned(
+                            right: isArabic ? null : 14,
+                            left: isArabic ? 14 : null,
+                            child: GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  final tmp = selectedOriginId;
+                                  selectedOriginId = selectedDestinationId;
+                                  selectedDestinationId = tmp;
+                                });
+                                _fetchRoutePricing();
+                              },
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: const Color(0xFFFF6B00).withOpacity(0.35)),
+                                  boxShadow: [
+                                    BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 8),
+                                  ],
+                                ),
+                                child: const Icon(Icons.swap_vert_rounded, color: Color(0xFFFF6B00), size: 22),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 16),
