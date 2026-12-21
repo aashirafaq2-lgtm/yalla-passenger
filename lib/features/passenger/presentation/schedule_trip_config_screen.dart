@@ -140,13 +140,162 @@ class _ScheduleTripConfigScreenState extends State<ScheduleTripConfigScreen> {
                   ),
                   child: Column(
                     children: [
-                      // Route
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      // Stacked From / To Governorate Selector (RTL-safe)
+                      Stack(
+                        alignment: Alignment.centerLeft,
                         children: [
-                          _buildCityBadge(selectedOrigin, (val) => setState(() => selectedOrigin = val!), isArabic),
-                          Icon(isArabic ? Icons.arrow_back : Icons.arrow_forward, size: 30),
-                          _buildCityBadge(selectedDestination, (val) => setState(() => selectedDestination = val!), isArabic),
+                          Column(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: Colors.black.withOpacity(0.08)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.location_on, color: Color(0xFFFF6B00), size: 24),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            isArabic ? '?? (?????? ????????)' : 'From (Departure Governorate)',
+                                            style: const TextStyle(fontSize: 12, color: Colors.black54),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Container(
+                                            width: double.infinity,
+                                            padding: EdgeInsets.symmetric(horizontal: 12, vertical: widget.isStaticCity ? 10 : 2),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              borderRadius: BorderRadius.circular(12),
+                                              border: Border.all(color: Colors.black.withOpacity(0.08)),
+                                            ),
+                                            child: widget.isStaticCity
+                                                ? Text(
+                                                    isArabic ? (_cityArabicMap[selectedOrigin] ?? selectedOrigin) : selectedOrigin,
+                                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87, fontFamily: isArabic ? 'NotoKufiArabic' : null),
+                                                  )
+                                                : DropdownButtonHideUnderline(
+                                                    child: DropdownButton<String>(
+                                                      value: cities.contains(selectedOrigin) ? selectedOrigin : cities.first,
+                                                      isExpanded: true,
+                                                      icon: const Icon(Icons.keyboard_arrow_down, color: Colors.black87, size: 20),
+                                                      style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 15),
+                                                      onChanged: (val) {
+                                                        if (val != null) setState(() => selectedOrigin = val);
+                                                      },
+                                                      items: cities.map<DropdownMenuItem<String>>((String item) {
+                                                        return DropdownMenuItem<String>(
+                                                          value: item,
+                                                          child: Text(
+                                                            isArabic ? (_cityArabicMap[item] ?? item) : item,
+                                                            style: TextStyle(fontSize: 15, color: Colors.black87, fontFamily: isArabic ? 'NotoKufiArabic' : null),
+                                                          ),
+                                                        );
+                                                      }).toList(),
+                                                    ),
+                                                  ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: Colors.black.withOpacity(0.08)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.location_on, color: Color(0xFFE53935), size: 24),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            isArabic ? '??? (?????? ??????)' : 'To (Arrival Governorate)',
+                                            style: const TextStyle(fontSize: 12, color: Colors.black54),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Container(
+                                            width: double.infinity,
+                                            padding: EdgeInsets.symmetric(horizontal: 12, vertical: widget.isStaticCity ? 10 : 2),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              borderRadius: BorderRadius.circular(12),
+                                              border: Border.all(color: Colors.black.withOpacity(0.08)),
+                                            ),
+                                            child: widget.isStaticCity
+                                                ? Text(
+                                                    isArabic ? (_cityArabicMap[selectedDestination] ?? selectedDestination) : selectedDestination,
+                                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87, fontFamily: isArabic ? 'NotoKufiArabic' : null),
+                                                  )
+                                                : DropdownButtonHideUnderline(
+                                                    child: DropdownButton<String>(
+                                                      value: cities.contains(selectedDestination) ? selectedDestination : cities.first,
+                                                      isExpanded: true,
+                                                      icon: const Icon(Icons.keyboard_arrow_down, color: Colors.black87, size: 20),
+                                                      style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 15),
+                                                      onChanged: (val) {
+                                                        if (val != null) setState(() => selectedDestination = val);
+                                                      },
+                                                      items: cities.map<DropdownMenuItem<String>>((String item) {
+                                                        return DropdownMenuItem<String>(
+                                                          value: item,
+                                                          child: Text(
+                                                            isArabic ? (_cityArabicMap[item] ?? item) : item,
+                                                            style: TextStyle(fontSize: 15, color: Colors.black87, fontFamily: isArabic ? 'NotoKufiArabic' : null),
+                                                          ),
+                                                        );
+                                                      }).toList(),
+                                                    ),
+                                                  ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (!widget.isStaticCity)
+                            Positioned(
+                              right: isArabic ? null : 14,
+                              left: isArabic ? 14 : null,
+                              child: GestureDetector(
+                                onTap: () {
+                                  setState(() {
+                                    final tmp = selectedOrigin;
+                                    selectedOrigin = selectedDestination;
+                                    selectedDestination = tmp;
+                                  });
+                                },
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: const Color(0xFFFF6B00).withOpacity(0.35)),
+                                    boxShadow: [
+                                      BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 8),
+                                    ],
+                                  ),
+                                  child: const Icon(Icons.swap_vert_rounded, color: Color(0xFFFF6B00), size: 22),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 25),

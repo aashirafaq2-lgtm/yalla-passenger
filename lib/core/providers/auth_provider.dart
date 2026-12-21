@@ -14,6 +14,7 @@ class AuthProvider extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   String? get currentPhone => _currentPhone;
+  String? get lastErrorCode => _authRepository.lastErrorCode;
 
   Future<bool> login(String phone, {String? fullName}) async {
     _isLoading = true;

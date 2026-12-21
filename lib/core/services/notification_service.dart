@@ -175,12 +175,14 @@ class NotificationService {
         final type = data['type']?.toString();
 
         // In foreground, socket event already triggers in-app state updates
-        // Only show heads-up banner if not currently on active ride screen or if explicitly needed
-        if (notification != null) {
+        // Also fall back to data['notifTitle'] / data['notifBody'] if OS notification is null
+        final String? title = notification?.title ?? data['notifTitle']?.toString();
+        final String? body = notification?.body ?? data['notifBody']?.toString();
+        if ((title != null && title.isNotEmpty) || (body != null && body.isNotEmpty)) {
           showNotification(
             id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-            title: notification.title ?? 'Yalla',
-            body: notification.body ?? '',
+            title: title ?? 'Yalla',
+            body: body ?? '',
             channelId: type == 'RIDE_CANCELLED' ? channelRideStatus : channelRideStatus,
           );
         }

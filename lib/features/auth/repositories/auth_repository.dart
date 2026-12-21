@@ -1,18 +1,28 @@
 import 'dart:convert';
+import 'package:dio/dio.dart';
 import '../../../core/network/api_service.dart';
 import '../../../core/services/storage_service.dart';
 
 class AuthRepository {
   final ApiService _apiService;
   final StorageService _storageService;
+  String? lastErrorCode;
 
   AuthRepository(this._apiService, this._storageService);
 
   Future<bool> login(String phone) async {
+    lastErrorCode = null;
     try {
       final response = await _apiService.login(phone);
       return response.statusCode == 200 || response.statusCode == 201;
     } catch (e) {
+      if (e is DioException &&
+          (e.response?.statusCode == 404 ||
+              e.response?.statusCode == 403 ||
+              (e.response?.data is Map &&
+                  e.response?.data['code'] == 'USER_NOT_FOUND'))) {
+        lastErrorCode = 'USER_NOT_FOUND';
+      }
       return false;
     }
   }

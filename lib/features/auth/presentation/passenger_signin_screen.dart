@@ -27,6 +27,130 @@ class _PassengerSignInScreenState extends State<PassengerSignInScreen> {
 
   void _dismissKeyboard() => FocusScope.of(context).unfocus();
 
+  void _showNoAccountDialog(bool isArabic) {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 76,
+                height: 70,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Center(
+                      child: Icon(
+                        Icons.person_outline_rounded,
+                        size: 58,
+                        color: AppColors.primaryOrange,
+                      ),
+                    ),
+                    Positioned(
+                      right: 6,
+                      bottom: 4,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF6B57),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        child: const Icon(
+                          Icons.close_rounded,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                isArabic ? 'ليس لديك حساب' : "You don't have an account",
+                textAlign: TextAlign.center,
+                style: isArabic
+                    ? GoogleFonts.notoKufiArabic(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.black,
+                      )
+                    : const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.black,
+                      ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isArabic
+                    ? 'يرجى إنشاء حساب للمتابعة.'
+                    : 'Please create an account\nto continue.',
+                textAlign: TextAlign.center,
+                style: isArabic
+                    ? GoogleFonts.notoKufiArabic(
+                        fontSize: 13.5,
+                        color: Colors.black54,
+                        height: 1.5,
+                      )
+                    : const TextStyle(
+                        fontSize: 14.5,
+                        color: Colors.black54,
+                        height: 1.4,
+                      ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryOrange,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PassengerSignUpScreen(),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    isArabic ? 'إنشاء حساب' : 'Sign Up',
+                    style: isArabic
+                        ? GoogleFonts.notoKufiArabic(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          )
+                        : const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
@@ -274,6 +398,8 @@ class _PassengerSignInScreenState extends State<PassengerSignInScreen> {
                                                 context,
                                                 MaterialPageRoute(builder: (_) => const PassengerOtpScreen()),
                                               );
+                                            } else if (auth.lastErrorCode == 'USER_NOT_FOUND') {
+                                              _showNoAccountDialog(isArabic);
                                             } else {
                                               ScaffoldMessenger.of(context).showSnackBar(
                                                 const SnackBar(content: Text('Failed to send OTP. Please try again.')),
