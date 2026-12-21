@@ -4,20 +4,26 @@ workflows:
     max_build_duration: 60
     instance_type: mac_mini_m2
     integrations:
-      app_store_connect: Yalla Passenger
+      app_store_connect: Yalla Driver Key
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.yalla.yallaPassenger
       flutter: stable
       xcode: latest
       cocoapods: default
+      vars:
+        BUNDLE_ID: "com.yalla.yallaPassenger"
     scripts:
       - name: Set up dependencies
         script: |
           flutter packages pub get
       - name: Set up Code Signing
         script: |
+          keychain initialize
+          openssl genrsa -out /tmp/cert_key.pem 2048
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create \
+            --certificate-key=@file:/tmp/cert_key.pem
+          keychain add-certificates
           xcode-project use-profiles
       - name: Build Flutter IPA
         script: |
