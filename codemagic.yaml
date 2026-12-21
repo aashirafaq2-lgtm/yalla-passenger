@@ -12,10 +12,13 @@ workflows:
       vars:
         BUNDLE_ID: "com.yalla.yallaPassenger"
     scripts:
-      - name: Set up dependencies
+      - name: Get Flutter packages
         script: |
           flutter packages pub get
-      - name: Set up Code Signing
+      - name: Build Flutter iOS (no-codesign)
+        script: |
+          flutter build ios --release --no-codesign --build-name=2.3.4 --build-number=43
+      - name: Set up code signing
         script: |
           keychain initialize
           openssl genrsa -out /tmp/cert_key.pem 2048
@@ -24,10 +27,12 @@ workflows:
             --create \
             --certificate-key=@file:/tmp/cert_key.pem
           keychain add-certificates
-          xcode-project use-profiles
-      - name: Build Flutter IPA
+          xcode-project use-profiles --project ios/Runner.xcodeproj
+      - name: Build signed IPA
         script: |
-          flutter build ipa --release --build-name=2.3.4 --build-number=43 --export-options-plist=/Users/builder/export_options.plist
+          xcode-project build-ipa \
+            --workspace ios/Runner.xcworkspace \
+            --scheme Runner
     publishing:
       app_store_connect:
         auth: integration
