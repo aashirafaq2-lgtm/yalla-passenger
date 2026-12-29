@@ -31,6 +31,7 @@ class _FindTripScreenState extends State<FindTripScreen> {
   double? _selectedLat;
   double? _selectedLng;
   int _routeSeatPrice = 20000;
+  int _routeFrontSeatPrice = 5250;
   bool _isLoadingPrice = false;
 
   static const Map<String, String> _govArabicMap = {
@@ -96,9 +97,14 @@ class _FindTripScreenState extends State<FindTripScreen> {
         final List routes = res.data['routes'];
         if (routes.isNotEmpty) {
           final matched = routes.first;
-          if (mounted && matched['totalPrice'] != null) {
+          if (mounted && (matched['totalPrice'] != null || matched['frontSeatPrice'] != null)) {
             setState(() {
-              _routeSeatPrice = (matched['totalPrice'] as num).toInt();
+              if (matched['totalPrice'] != null) {
+                _routeSeatPrice = (matched['totalPrice'] as num).toInt();
+              }
+              if (matched['frontSeatPrice'] != null) {
+                _routeFrontSeatPrice = (matched['frontSeatPrice'] as num).toInt();
+              }
             });
           }
         }
@@ -532,7 +538,7 @@ class _FindTripScreenState extends State<FindTripScreen> {
                   child: Builder(
                     builder: (context) {
                       final int seatPrice = _routeSeatPrice;
-                      final int frontSeatPrice = frontSeat ? 5250 : 0;
+                      final int frontSeatPrice = frontSeat ? _routeFrontSeatPrice : 0;
                       final int totalSeatsPrice = seats * seatPrice;
                       final int grandTotal = totalSeatsPrice + frontSeatPrice;
 
@@ -608,7 +614,7 @@ class _FindTripScreenState extends State<FindTripScreen> {
 
                         final apiService = Provider.of<ApiService>(context, listen: false);
                         final int seatPrice = _routeSeatPrice;
-                        final int frontSeatPrice = frontSeat ? 5250 : 0;
+                        final int frontSeatPrice = frontSeat ? _routeFrontSeatPrice : 0;
                         final int grandTotal = (seats * seatPrice) + frontSeatPrice;
 
                         dynamic fromGov;

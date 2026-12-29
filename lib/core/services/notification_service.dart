@@ -20,6 +20,9 @@ class NotificationService {
   static final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
   static bool _initialized = false;
+  static bool _tokenRefreshBound = false;
+  static ApiService? _apiService;
+  static StorageService? _storageService;
 
   // Channels
   static const String channelRideStatus = 'yalla_ride_status';
@@ -44,6 +47,8 @@ class NotificationService {
     ApiService? apiService,
     StorageService? storageService,
   ]) async {
+    if (apiService != null) _apiService = apiService;
+    if (storageService != null) _storageService = storageService;
     if (_initialized) return;
     if (kIsWeb) return;
 
@@ -126,7 +131,9 @@ class NotificationService {
 
     // ── Firebase Cloud Messaging ───────────────────────────────────────────
     try {
-      await Firebase.initializeApp();
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp().timeout(const Duration(seconds: 6));
+      }
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
       final messaging = FirebaseMessaging.instance;
@@ -134,6 +141,7 @@ class NotificationService {
         alert: true,
         badge: true,
         sound: true,
+        provisional: false,
       );
 
       await FirebaseMessaging.instance
@@ -143,36 +151,32 @@ class NotificationService {
         sound: true,
       );
 
-      final fcmToken = await messaging.getToken();
+      _bindTokenRefreshListener();
+
+      final fcmToken = await _fetchFcmToken();
       debugPrint('[FCM] Passenger Token: $fcmToken');
 
       // Register token with backend
-      if (fcmToken != null && apiService != null && storageService != null) {
-          final authToken = await storageService.getToken();
-          if (authToken != null && authToken.isNotEmpty) {
-            try {
-              await apiService.updateFcmToken(fcmToken, authToken);
-            } catch (_) {}
+      if (fcmToken != null && _apiService != null && _storageService != null) {
+        final authToken = await _storageService!.getToken();
+        if (authToken != null && authToken.isNotEmpty) {
+          try {
+            await _apiService!.updateFcmToken(fcmToken, authToken);
+          } catch (_) {}
         }
       }
-
-      messaging.onTokenRefresh.listen((newToken) async {
-        debugPrint('[FCM] Passenger Token Refreshed: $newToken');
-        if (apiService != null && storageService != null) {
-          final authToken = await storageService.getToken();
-          if (authToken != null && authToken.isNotEmpty) {
-            try {
-              await apiService.updateFcmToken(newToken, authToken);
-            } catch (_) {}
-          }
-        }
-      });
 
       // Handle FCM foreground messages
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         final notification = message.notification;
         final data = message.data;
         final type = data['type']?.toString();
+
+        // On iOS, messages with a notification payload are already displayed natively
+        // by UNUserNotificationCenter + setForegroundNotificationPresentationOptions.
+        if (defaultTargetPlatform == TargetPlatform.iOS && notification != null) {
+          return;
+        }
 
         // In foreground, socket event already triggers in-app state updates
         // Also fall back to data['notifTitle'] / data['notifBody'] if OS notification is null
@@ -192,11 +196,58 @@ class NotificationService {
     }
   }
 
+  static void _bindTokenRefreshListener() {
+    if (_tokenRefreshBound || kIsWeb) return;
+    _tokenRefreshBound = true;
+    FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
+      debugPrint('[FCM] Passenger Token Refreshed: $newToken');
+      if (_apiService != null && _storageService != null) {
+        final authToken = await _storageService!.getToken();
+        if (authToken != null && authToken.isNotEmpty) {
+          try {
+            await _apiService!.updateFcmToken(newToken, authToken);
+          } catch (_) {}
+        }
+      }
+    });
+  }
+
+  static Future<String?> _fetchFcmToken() async {
+    if (kIsWeb) return null;
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp().timeout(const Duration(seconds: 6));
+    }
+    final messaging = FirebaseMessaging.instance;
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+        provisional: false,
+      );
+      for (int i = 0; i < 20; i++) {
+        final apns = await messaging.getAPNSToken().catchError((_) => null);
+        if (apns != null && apns.isNotEmpty) {
+          debugPrint('[FCM] Passenger iOS APNs token ready (attempt ${i + 1})');
+          break;
+        }
+        await Future.delayed(const Duration(milliseconds: 500));
+      }
+    }
+    return await messaging.getToken().timeout(
+      const Duration(seconds: 10),
+      onTimeout: () => null,
+    );
+  }
+
   static Future<void> syncDeviceToken(ApiService apiService, String authToken) async {
+    _apiService = apiService;
     try {
-      final token = await FirebaseMessaging.instance.getToken();
+      _bindTokenRefreshListener();
+      final token = await _fetchFcmToken();
       if (token != null && token.isNotEmpty) {
         await apiService.updateFcmToken(token, authToken);
+        debugPrint('[FCM] Passenger token synced with backend');
       }
     } catch (e) {
       debugPrint('[FCM] Passenger token registration failed: $e');

@@ -50,10 +50,9 @@ void main() async {
   // Notifications and Firebase token lookup must never hold the first frame.
   // A slow or unavailable FCM/network request used to leave users on the logo.
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(Future<void>.delayed(const Duration(seconds: 3), () async {
+    unawaited(Future<void>.delayed(const Duration(seconds: 2), () async {
       try {
-        await NotificationService.initialize(apiService, storageService)
-            .timeout(const Duration(seconds: 15));
+        await NotificationService.initialize(apiService, storageService);
       } catch (error) {
         debugPrint('[Startup] Notification setup deferred: $error');
       }
