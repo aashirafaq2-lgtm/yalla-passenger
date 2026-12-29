@@ -30,6 +30,7 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
   bool _isLoadingAddress = false;
   bool _isLoadingPlace = false;
   Timer? _debounceTimer;
+  Timer? _searchDebounce;
 
   // Search state
   final TextEditingController _searchController = TextEditingController();
@@ -86,6 +87,7 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -93,12 +95,14 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
   void _onPositionChanged(MapCamera camera, bool hasGesture) {
     if (hasGesture) {
       _currentCenter = camera.center;
-      setState(() {
-        _selectedAddressName = 'Locating address...';
-        _isLoadingAddress = true;
-      });
+      if (!_isLoadingAddress) {
+        setState(() {
+          _selectedAddressName = 'Locating address...';
+          _isLoadingAddress = true;
+        });
+      }
       _debounceTimer?.cancel();
-      _debounceTimer = Timer(const Duration(milliseconds: 700), () {
+      _debounceTimer = Timer(const Duration(milliseconds: 650), () {
         _reverseGeocode(_currentCenter);
       });
     }
@@ -151,20 +155,37 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
     }
   }
 
+  void _onSearchChanged(String query) {
+    _searchDebounce?.cancel();
+    if (query.trim().length < 2) {
+      setState(() {
+        _searchPredictions = [];
+        _showSearchResults = false;
+        _isSearching = false;
+      });
+      return;
+    }
+    setState(() => _isSearching = true);
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      _searchPlaces(query);
+    });
+  }
+
   Future<void> _searchPlaces(String query) async {
     if (query.trim().length < 2) {
       setState(() {
         _searchPredictions = [];
         _showSearchResults = false;
+        _isSearching = false;
       });
       return;
     }
 
-    setState(() => _isSearching = true);
+    if (mounted && !_isSearching) setState(() => _isSearching = true);
     try {
       final api = Provider.of<ApiService>(context, listen: false);
       final res = await api.searchLocation(
-        query,
+        query.trim(),
         lat: _currentCenter.latitude,
         lng: _currentCenter.longitude,
       );
@@ -269,38 +290,40 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
             ],
           ),
 
-          // ─── CENTER PIN ───
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 42),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.85),
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
+          // ─── CENTER PIN (IgnorePointer so map drag/zoom is never blocked) ───
+          IgnorePointer(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 42),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.85),
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
+                      ),
+                      child: _isLoadingAddress
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Text(
+                              'Drag to position',
+                              style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                            ),
                     ),
-                    child: _isLoadingAddress
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Text(
-                            'Drag to position',
-                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Icon(
-                    Icons.location_on,
-                    size: 48,
-                    color: AppColors.primaryOrange,
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    const Icon(
+                      Icons.location_on,
+                      size: 48,
+                      color: AppColors.primaryOrange,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -340,7 +363,8 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
                           ),
                           child: TextField(
                             controller: _searchController,
-                            onChanged: _searchPlaces,
+                            onChanged: _onSearchChanged,
+                            onSubmitted: _searchPlaces,
                             textInputAction: TextInputAction.search,
                             decoration: InputDecoration(
                               hintText: 'ابحث عن مكان... / Search a place...',
