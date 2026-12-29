@@ -35,7 +35,8 @@ class _ScheduleTripConfigScreenState extends State<ScheduleTripConfigScreen> {
   late String selectedDestination;
   final List<String> cities = [
     'Kirkuk', 'Baghdad', 'Erbil', 'Basra', 'Sulaymaniyah',
-    'Najaf', 'Karbala', 'Mosul', 'Dohuk', 'Anbar', 'Babel', 'Wasit'
+    'Najaf', 'Karbala', 'Mosul', 'Dohuk', 'Anbar', 'Babel',
+    'Wasit', 'Saladin', 'Diyala', 'Maysan', 'Muthanna', 'Qadisiyyah', 'Dhi Qar'
   ];
 
   static const Map<String, String> _cityArabicMap = {
@@ -162,8 +163,8 @@ class _ScheduleTripConfigScreenState extends State<ScheduleTripConfigScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            isArabic ? '?? (?????? ????????)' : 'From (Departure Governorate)',
-                                            style: const TextStyle(fontSize: 12, color: Colors.black54),
+                                            isArabic ? 'من (محافظة الانطلاق)' : 'From (Departure Governorate)',
+                                            style: TextStyle(fontSize: 12, color: Colors.black54, fontFamily: isArabic ? 'NotoKufiArabic' : null),
                                           ),
                                           const SizedBox(height: 4),
                                           Container(
@@ -223,8 +224,8 @@ class _ScheduleTripConfigScreenState extends State<ScheduleTripConfigScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            isArabic ? '??? (?????? ??????)' : 'To (Arrival Governorate)',
-                                            style: const TextStyle(fontSize: 12, color: Colors.black54),
+                                            isArabic ? 'إلى (محافظة الوصول)' : 'To (Arrival Governorate)',
+                                            style: TextStyle(fontSize: 12, color: Colors.black54, fontFamily: isArabic ? 'NotoKufiArabic' : null),
                                           ),
                                           const SizedBox(height: 4),
                                           Container(
