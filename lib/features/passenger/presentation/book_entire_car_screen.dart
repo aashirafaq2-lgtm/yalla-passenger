@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/network/api_service.dart';
 import '../../../core/services/storage_service.dart';
+import 'package:latlong2/latlong.dart';
 import 'map_selection_screen.dart';
 import 'book_entire_car_success_screen.dart';
 
@@ -24,6 +25,12 @@ class _BookEntireCarScreenState extends State<BookEntireCarScreen> {
   String selectedCarType = 'Dodge Charger';
   String selectedDate = '14/2/2026';
   String selectedTime = '2:00 PM';
+  String? _pickupPointName;
+  double? _pickupLat;
+  double? _pickupLng;
+  String? _dropPointName;
+  double? _dropLat;
+  double? _dropLng;
   num _dynamicPrice = 75000;
   bool _isRouteActive = true;
   bool _isLoadingPrice = false;
@@ -415,9 +422,27 @@ class _BookEntireCarScreenState extends State<BookEntireCarScreen> {
                       // Location Buttons
                       Row(
                         children: [
-                          Expanded(child: _buildSmallActionButton(isArabic ? 'نقطة الانطلاق' : 'Choose starting point', () => _openMap(), isArabic)),
+                          Expanded(
+                            child: _buildSmallActionButton(
+                              _pickupPointName != null
+                                  ? '✓ $_pickupPointName'
+                                  : (isArabic ? 'نقطة الانطلاق' : 'Choose starting point'),
+                              () => _openMap(isPickup: true),
+                              isArabic,
+                              isSelected: _pickupPointName != null,
+                            ),
+                          ),
                           const SizedBox(width: 12),
-                          Expanded(child: _buildSmallActionButton(isArabic ? 'نقطة الوصول' : 'Choose destination', () => _openMap(), isArabic)),
+                          Expanded(
+                            child: _buildSmallActionButton(
+                              _dropPointName != null
+                                  ? '✓ $_dropPointName'
+                                  : (isArabic ? 'نقطة الوصول' : 'Choose destination'),
+                              () => _openMap(isPickup: false),
+                              isArabic,
+                              isSelected: _dropPointName != null,
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -513,8 +538,61 @@ class _BookEntireCarScreenState extends State<BookEntireCarScreen> {
     );
   }
 
-  void _openMap() {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const MapSelectionScreen()));
+  static const Map<String, LatLng> _cityCoords = {
+    'Kirkuk': LatLng(35.4681, 44.3922),
+    'Baghdad': LatLng(33.3152, 44.3661),
+    'Erbil': LatLng(36.1911, 44.0092),
+    'Basra': LatLng(30.5085, 47.7804),
+    'Najaf': LatLng(31.9985, 44.3398),
+    'Karbala': LatLng(32.6160, 44.0249),
+    'Mosul': LatLng(36.3489, 43.1577),
+    'Sulaymaniyah': LatLng(35.5613, 45.4309),
+    'Duhok': LatLng(36.8669, 42.9503),
+    'Nasiriyah': LatLng(31.0439, 46.2573),
+    'Amarah': LatLng(31.8356, 47.1448),
+    'Samawah': LatLng(31.3320, 45.2944),
+    'Hillah': LatLng(32.4637, 44.4196),
+    'Kut': LatLng(32.5128, 45.8182),
+    'Diwaniyah': LatLng(31.9879, 44.9255),
+    'Ramadi': LatLng(33.4258, 43.2992),
+    'Baqubah': LatLng(33.7481, 44.6056),
+  };
+
+  Future<void> _openMap({required bool isPickup}) async {
+    final LatLng initialPos = isPickup
+        ? ((_pickupLat != null && _pickupLng != null)
+            ? LatLng(_pickupLat!, _pickupLng!)
+            : (_cityCoords[selectedOrigin] ?? const LatLng(35.4681, 44.3922)))
+        : ((_dropLat != null && _dropLng != null)
+            ? LatLng(_dropLat!, _dropLng!)
+            : (_cityCoords[selectedDestination] ?? const LatLng(33.3152, 44.3661)));
+
+    final result = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MapSelectionScreen(
+          initialPosition: initialPos,
+          title: isPickup ? 'Choose starting point' : 'Choose destination',
+        ),
+      ),
+    );
+
+    if (result != null && mounted) {
+      final name = (result['name'] ?? result['address'] ?? '').toString().trim();
+      final lat = (result['lat'] as num?)?.toDouble();
+      final lng = (result['lng'] as num?)?.toDouble();
+      setState(() {
+        if (isPickup) {
+          _pickupPointName = name.isNotEmpty ? name : selectedOrigin;
+          _pickupLat = lat;
+          _pickupLng = lng;
+        } else {
+          _dropPointName = name.isNotEmpty ? name : selectedDestination;
+          _dropLat = lat;
+          _dropLng = lng;
+        }
+      });
+    }
   }
 
   bool _isSubmitting = false;
@@ -529,12 +607,23 @@ class _BookEntireCarScreenState extends State<BookEntireCarScreen> {
       final api = Provider.of<ApiService>(context, listen: false);
       final token = await storage.getToken();
 
+      final String resolvedPickup = (_pickupPointName != null && _pickupPointName!.isNotEmpty)
+          ? '$selectedOrigin — $_pickupPointName'
+          : selectedOrigin;
+      final String resolvedDrop = (_dropPointName != null && _dropPointName!.isNotEmpty)
+          ? '$selectedDestination — $_dropPointName'
+          : selectedDestination;
+
       final res = await api.dio.post(
         '/bookings/create',
         data: {
           'type': 'PRIVATE_CAR',
-          'pickupName': selectedOrigin,
-          'dropName': selectedDestination,
+          'pickupName': resolvedPickup,
+          'dropName': resolvedDrop,
+          if (_pickupLat != null) 'pickupLat': _pickupLat,
+          if (_pickupLng != null) 'pickupLng': _pickupLng,
+          if (_dropLat != null) 'dropLat': _dropLat,
+          if (_dropLng != null) 'dropLng': _dropLng,
           'totalPrice': _dynamicPrice,
           'carType': selectedCarType,
           'date': selectedDate,
@@ -640,22 +729,26 @@ class _BookEntireCarScreenState extends State<BookEntireCarScreen> {
     );
   }
 
-  Widget _buildSmallActionButton(String label, VoidCallback onTap, [bool isArabic = false]) {
+  Widget _buildSmallActionButton(String label, VoidCallback onTap, bool isArabic, {bool isSelected = false}) {
+    final bgColor = isSelected ? const Color(0xFF16A34A) : AppColors.primaryOrange;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: AppColors.primaryOrange,
+          color: bgColor,
           borderRadius: BorderRadius.circular(12),
-          boxShadow: [BoxShadow(color: AppColors.primaryOrange.withOpacity(0.25), blurRadius: 6, offset: const Offset(0, 2))],
+          boxShadow: [BoxShadow(color: bgColor.withOpacity(0.25), blurRadius: 6, offset: const Offset(0, 2))],
         ),
         child: Center(
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: Colors.white, 
-              fontSize: 14, 
+              color: Colors.white,
+              fontSize: 13,
               fontWeight: FontWeight.bold,
               fontFamily: isArabic ? 'NotoKufiArabic' : null,
             ),

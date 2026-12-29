@@ -42,7 +42,11 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
     super.initState();
     _currentCenter = widget.initialPosition ?? const LatLng(33.3412, 44.4009);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _fetchDeviceLocation();
+      if (widget.initialPosition != null) {
+        _reverseGeocode(_currentCenter);
+      } else {
+        _fetchDeviceLocation();
+      }
     });
   }
 
